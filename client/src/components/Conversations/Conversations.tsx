@@ -176,10 +176,17 @@ const Conversations: FC<ConversationsProps> = ({
   const shouldShowFavorites =
     !search.query && (isFavoritesLoading || favorites.length > 0 || showAgentMarketplace);
 
-  const filteredConversations = useMemo(
-    () => rawConversations.filter(Boolean) as TConversation[],
-    [rawConversations],
-  );
+  const filteredConversations = useMemo(() => {
+    const query = search.query.trim().toLowerCase();
+    if (!query) {
+      return rawConversations.filter(Boolean) as TConversation[];
+    }
+
+    return rawConversations.filter(Boolean).filter((convo) => {
+      const title = (convo.title || localize('com_ui_untitled')).toLowerCase();
+      return title.includes(query);
+    }) as TConversation[];
+  }, [rawConversations, search.query, localize]);
 
   const groupedConversations = useMemo(
     () => groupConversationsByDate(filteredConversations),
@@ -364,6 +371,10 @@ const Conversations: FC<ConversationsProps> = ({
         <div className="flex flex-1 items-center justify-center">
           <Spinner className="text-text-primary" />
           <span className="ml-2 text-text-primary">{localize('com_ui_loading')}</span>
+        </div>
+      ) : search.query.trim() && filteredConversations.length === 0 ? (
+        <div className="flex h-full flex-1 items-center justify-center px-4 text-center text-sm text-text-secondary">
+          {localize('com_ui_no_search_results')}
         </div>
       ) : (
         <div className="flex-1">

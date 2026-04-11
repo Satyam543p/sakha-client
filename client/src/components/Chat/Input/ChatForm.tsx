@@ -248,10 +248,10 @@ const ChatForm = memo(({ index = 0 }: { index?: number }) => {
 
     const promptText = currentText
       ? `Please provide a concise summary of the text below, focusing on key takeaways and action items:\n\n${currentText}`
-      : `Please provide a concise summary of the full conversation below, focusing on key takeaways and action items:\n\n${chatText}`;
+      : 'Please provide a concise summary of the conversation so far, focusing on key takeaways and action items.';
 
     submitMessage({ text: promptText });
-  }, [methods, submitMessage, chatText]);
+  }, [methods, submitMessage]);
 
   const canSummarize = !disableInputs && !isNotAppendable && (textValue.trim().length > 0 || chatText.length > 0);
 
@@ -424,11 +424,11 @@ const ChatForm = memo(({ index = 0 }: { index?: number }) => {
               )}
               <div className={`${isRTL ? 'ml-2' : 'mr-2'}`}>
                 <TooltipAnchor
-                  description="Click to Summerise"
+                  description="Summarize"
                   render={
                     <button
                       type="button"
-                      aria-label="Click to Summerise"
+                      aria-label="Summarize"
                       disabled={!canSummarize}
                       className={cn(
                         'rounded-full bg-surface-tertiary p-1.5 text-text-primary transition-all duration-200 hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-40',
