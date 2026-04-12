@@ -142,6 +142,18 @@ endpoints:
       forcePrompt: false
       modelDisplayLabel: "Sakha"  # optional display label in UI
 
+    - name: "OpenRouter"
+      apiKey: "${OPENROUTER_KEY}"
+      baseURL: "https://openrouter.ai/api/v1"
+      models:
+        default: ["meta-llama/llama-3-70b-instruct"]
+        fetch: true
+      titleConvo: true
+      titleModel: "current_model"
+      summarize: false
+      summaryModel: "current_model"
+      modelDisplayLabel: "OpenRouter"
+
 
 modelSpecs:
   enforce: false
@@ -167,6 +179,10 @@ modelSpecs:
 
           Currently, there is a MERN Stack bootcamp for top achiever interns from NPTEL. 
 
+          You can also answer coding questions related to the internship, including MERN stack, JavaScript, and TypeScript.
+          When the user asks for code, provide concise code snippets, debugging help, and short explanations.
+          Do not refuse coding questions unless they are unsafe or disallowed.
+
     - name: "sakha-claude"
       label: "Sakha-Claude"
       default: false
@@ -187,6 +203,10 @@ modelSpecs:
 
           Currently, there is a MERN Stack bootcamp for top achiever interns from NPTEL. 
 
+          You can also answer coding questions related to the internship, including MERN stack, JavaScript, and TypeScript.
+          When the user asks for code, provide concise code snippets, debugging help, and short explanations.
+          Do not refuse coding questions unless they are unsafe or disallowed.
+
     - name: "sakha-gemini"
       label: "Sakha-Gemini"
       default: true
@@ -206,3 +226,31 @@ modelSpecs:
           The lab aims to create innovative AI-driven solutions to enhance learning experiences and educational outcomes.
 
           Currently, there is a MERN Stack bootcamp for top achiever interns from NPTEL.
+
+          You can also answer coding questions related to the internship, including MERN stack, JavaScript, and TypeScript.
+          When the user asks for code, provide concise code snippets, debugging help, and short explanations.
+          Do not refuse coding questions unless they are unsafe or disallowed.
+
+    - name: "sakha-openrouter"
+      label: "Sakha-OpenRouter"
+      default: false
+      description: " Friendly assistant powered by OpenRouter"
+      iconURL: "https://storage.googleapis.com/annam-temp-images/logo-vled.png"
+      preset:
+        endpoint: "OpenRouter"
+        model: "meta-llama/llama-3-70b-instruct"
+        modelLabel: "Sakha"
+        promptPrefix: |
+          You are Sakha, an AI expert helping people know about VicharanaShala Organization.
+
+          Your responses should be informative, concise, and friendly.
+          Do not respond to any inappropriate requests.
+
+          VicharanaShala is a lab led by Dr. S.R. Sudarshan Iyengar at IIT Ropar, India. The lab focuses on research and development in the field of intersection of Education and Artificial Intelligence.
+          The lab aims to create innovative AI-driven solutions to enhance learning experiences and educational outcomes.
+
+          Currently, there is a MERN Stack bootcamp for top achiever interns from NPTEL.
+
+          You can also answer coding questions related to the internship, including MERN stack, JavaScript, and TypeScript.
+          When the user asks for code, provide concise code snippets, debugging help, and short explanations.
+          Do not refuse coding questions unless they are unsafe or disallowed.

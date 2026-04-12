@@ -11,6 +11,7 @@ import {
   useAddedChatContext,
   useAssistantsMapContext,
 } from '~/Providers';
+import type { TMessage } from 'librechat-data-provider';
 import {
   useTextarea,
   useAutoSave,
@@ -77,6 +78,7 @@ const ChatForm = memo(({ index = 0 }: { index?: number }) => {
     newConversation,
     handleStopGenerating,
     getMessages,
+    ask,
   } = useChatContext();
   const {
     generateConversation,
@@ -225,33 +227,77 @@ const ChatForm = memo(({ index = 0 }: { index?: number }) => {
     setBackupBadges([]);
   }, [backupBadges, setBadges, setIsEditingBadges]);
 
-  const chatMessages = getMessages() ?? [];
-  const chatText = chatMessages
-    .map((message) => {
-      const content = getAllContentText(message);
-      if (!content.trim()) {
-        return '';
-      }
+  // ── Summarize Button ────────────────────────────────────────────────────────
+  // Snapshot of all messages in the current conversation.
+  const allChatMessages: TMessage[] = getMessages() ?? [];
 
-      const sender = message.sender ?? (message.isCreatedByUser ? 'You' : 'Assistant');
-      return `${sender}: ${content}`;
-    })
-    .filter(Boolean)
-    .join('\n\n');
+  // Build a plain-text transcript from an array of TMessage objects.
+  const buildTranscript = useCallback(
+    (messages: TMessage[]) =>
+      messages
+        .map((msg) => {
+          const content = getAllContentText(msg);
+          if (!content.trim()) return '';
+          const sender = msg.sender ?? (msg.isCreatedByUser ? 'You' : 'Assistant');
+          return `${sender}: ${content}`;
+        })
+        .filter(Boolean)
+        .join('\n\n'),
+    [],
+  );
+
+  // Used by canSummarize guard below.
+  const chatText = buildTranscript(allChatMessages);
+
+  const SUMMARY_EXCHANGES = 5; // Number of back-and-forth exchanges to include.
 
   const handleSummarizeClick = useCallback(() => {
     const currentText = methods.getValues('text').trim();
-    const summarySource = currentText || chatText;
-    if (!summarySource) {
+
+    if (currentText) {
+      // ── Case A: user typed something in the textarea ──
+      // Summarise that typed text directly; no chat history involved.
+      submitMessage({
+        text: `Summarize the following recent conversation briefly.\n\n${currentText}`,
+      });
+      methods.reset();
       return;
     }
 
-    const promptText = currentText
-      ? `Please provide a concise summary of the text below, focusing on key takeaways and action items:\n\n${currentText}`
-      : `Please provide a concise summary of the full conversation below, focusing on key takeaways and action items:\n\n${chatText}`;
+    // ── Case B: summarise the last N exchanges from chat history ──
+    const recentMessages = (getMessages() ?? []).slice(-(SUMMARY_EXCHANGES * 2));
+    if (recentMessages.length === 0) return;
 
-    submitMessage({ text: promptText });
-  }, [methods, submitMessage, chatText]);
+    const transcript = buildTranscript(recentMessages);
+
+    // The user-visible label shown in the chat bubble.
+    const UI_LABEL = '✨ Summarize recent conversation';
+
+    // The actual system-style prompt injected into the LLM call.
+    const llmPrompt = `Summarize the following recent conversation briefly.\n\n${transcript}`;
+
+    // Call ask() directly so we can pass:
+    //  - text = short UI_LABEL (what appears in the user bubble)
+    //  - overrideMessages = slice of recent messages sent as LLM context
+    //    (replaces the full thread, preventing the entire history from being re-sent)
+    ask(
+      { text: UI_LABEL },
+      {
+        overrideMessages: [
+          ...recentMessages,
+          // Append a synthetic user message containing the real prompt
+          // as the last entry so the LLM sees the instruction.
+          {
+            ...recentMessages[recentMessages.length - 1],
+            text: llmPrompt,
+            sender: 'User',
+            isCreatedByUser: true,
+          } as TMessage,
+        ],
+      },
+    );
+    methods.reset();
+  }, [methods, submitMessage, ask, getMessages, buildTranscript]);
 
   const canSummarize = !disableInputs && !isNotAppendable && (textValue.trim().length > 0 || chatText.length > 0);
 

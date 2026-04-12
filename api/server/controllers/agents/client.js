@@ -88,6 +88,49 @@ function createTokenCounter(encoding) {
   };
 }
 
+/**
+ * @param {TMessage[] | BaseMessage[] | undefined} payload
+ * @returns {boolean}
+ */
+function hasVisionContent(payload) {
+  if (!Array.isArray(payload)) {
+    return false;
+  }
+
+  return payload.some((message) => {
+    if (Array.isArray(message?.image_urls) && message.image_urls.length > 0) {
+      return true;
+    }
+
+    if (!Array.isArray(message?.content)) {
+      return false;
+    }
+
+    return message.content.some(
+      (part) => part?.type === ContentTypes.IMAGE_URL || part?.type === 'image_url',
+    );
+  });
+}
+
+/**
+ * @param {any} error
+ * @returns {boolean}
+ */
+function isVisionCapabilityError(error) {
+  const message = [
+    error?.message,
+    error?.response?.data?.error?.message,
+    error?.response?.data?.message,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  return /(vision|image|multimodal|unsupported|not supported|image_url|does not support)/.test(
+    message,
+  );
+}
+
 function logToolError(graph, error, toolId) {
   logAxiosError({
     error,
@@ -1071,6 +1114,15 @@ class AgentClient extends BaseClient {
 
       /** @type {AppConfig['endpoints']['agents']} */
       const agentsEConfig = appConfig.endpoints?.[EModelEndpoint.agents];
+      const hasVisionRequest = hasVisionContent(payload);
+      const fallbackModel = process.env.IMAGE_VISION_FALLBACK_MODEL?.trim();
+      const fallbackModels = (process.env.IMAGE_VISION_FALLBACK_MODELS || '')
+        .split(',')
+        .map((model) => model.trim())
+        .filter(Boolean);
+      const fallbackCandidates = [...new Set([fallbackModel, ...fallbackModels].filter(Boolean))];
+      const fallbackEndpoint = process.env.IMAGE_VISION_FALLBACK_ENDPOINT?.trim();
+      const fallbackProvider = process.env.IMAGE_VISION_FALLBACK_PROVIDER?.trim();
 
       config = {
         runName: 'AgentRun',
@@ -1188,7 +1240,58 @@ class AgentClient extends BaseClient {
         config.signal = null;
       };
 
-      await runAgents(initialMessages);
+      try {
+        await runAgents(initialMessages);
+      } catch (error) {
+        const currentModel = this.options?.agent?.model_parameters?.model ?? this.model;
+        const modelsToTry = fallbackCandidates.filter((model) => model !== currentModel);
+        const shouldRetryWithVisionFallback =
+          hasVisionRequest && modelsToTry.length > 0 && isVisionCapabilityError(error);
+
+        if (!shouldRetryWithVisionFallback) {
+          throw error;
+        }
+
+        logger.warn(
+          `[AgentClient] Vision request failed on model "${currentModel}"; trying fallback models: ${modelsToTry.join(', ')}.`,
+          error,
+        );
+
+        let fallbackSucceeded = false;
+        let lastFallbackError = error;
+
+        for (const modelToTry of modelsToTry) {
+          try {
+            if (fallbackEndpoint) {
+              this.options.endpoint = fallbackEndpoint;
+            }
+
+            if (fallbackProvider && this.options?.agent) {
+              this.options.agent.provider = fallbackProvider;
+            }
+
+            if (this.options?.agent?.model_parameters) {
+              this.options.agent.model_parameters.model = modelToTry;
+            }
+
+            this.model = modelToTry;
+
+            await runAgents(initialMessages);
+            fallbackSucceeded = true;
+            break;
+          } catch (fallbackError) {
+            lastFallbackError = fallbackError;
+            logger.warn(
+              `[AgentClient] Vision fallback model "${modelToTry}" failed, trying next fallback model if available.`,
+              fallbackError,
+            );
+          }
+        }
+
+        if (!fallbackSucceeded) {
+          throw lastFallbackError;
+        }
+      }
       /** @deprecated Agent Chain */
       if (config.configurable.hide_sequential_outputs) {
         this.contentParts = this.contentParts.filter((part, index) => {
