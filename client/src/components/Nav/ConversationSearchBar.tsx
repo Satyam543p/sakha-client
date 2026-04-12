@@ -73,7 +73,7 @@ const ConversationSearchBar = forwardRef((props: ConversationSearchBarProps, ref
     <div
       ref={ref}
       className={cn(
-        'relative flex h-10 items-center rounded-lg bg-surface-primary-alt pl-3 pr-1 transition-colors',
+        'relative flex h-10 items-center rounded-lg border-none bg-surface-primary-alt pl-3 pr-1 transition-colors focus-within:border-none focus-within:outline-none focus-within:ring-0 focus-within:shadow-none',
         isSmallScreen ? 'mx-1' : 'mx-2',
       )}
     >
@@ -85,7 +85,7 @@ const ConversationSearchBar = forwardRef((props: ConversationSearchBarProps, ref
         onChange={onChange}
         onKeyUp={handleKeyUp}
         placeholder={localize('com_ui_search_conversations')}
-        className="w-full bg-transparent px-2 py-1 text-sm text-text-primary placeholder-text-secondary outline-none"
+        className="w-full bg-transparent px-2 py-1 text-sm text-text-primary placeholder-text-secondary outline-none focus:outline-none focus:ring-0 focus:border-none focus-visible:outline-none focus-visible:ring-0 focus-visible:border-none"
       />
       {showClearIcon && (
         <button
