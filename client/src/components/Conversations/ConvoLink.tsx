@@ -1,4 +1,5 @@
 import React from 'react';
+import { PinIcon } from '@librechat/client';
 import { cn } from '~/utils';
 
 interface ConvoLinkProps {
@@ -8,6 +9,7 @@ interface ConvoLinkProps {
   onRename: () => void;
   isSmallScreen: boolean;
   localize: (key: any, options?: any) => string;
+  isPinned?: boolean;
   children: React.ReactNode;
 }
 
@@ -18,6 +20,7 @@ const ConvoLink: React.FC<ConvoLinkProps> = ({
   onRename,
   isSmallScreen,
   localize,
+  isPinned,
   children,
 }) => {
   return (
@@ -46,6 +49,11 @@ const ConvoLink: React.FC<ConvoLinkProps> = ({
       >
         {title || localize('com_ui_untitled')}
       </div>
+      {isPinned ? (
+        <span className="relative z-10 mr-0.5 flex h-4 w-4 items-center justify-center text-text-secondary">
+          <PinIcon unpin={true} />
+        </span>
+      ) : null}
       <div
         className={cn(
           'absolute bottom-0 right-0 top-0 w-20 rounded-r-lg bg-gradient-to-l',

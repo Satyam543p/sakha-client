@@ -183,6 +183,37 @@ router.post('/archive', validateConvoAccess, async (req, res) => {
   }
 });
 
+/**
+ * Pins or unpins a conversation.
+ * @route POST /pin
+ * @param {string} req.body.arg.conversationId - The conversation ID to pin/unpin.
+ * @param {boolean} req.body.arg.isPinned - Whether to pin (true) or unpin (false).
+ * @returns {object} 200 - The updated conversation object.
+ */
+router.post('/pin', validateConvoAccess, async (req, res) => {
+  const { conversationId, isPinned } = req.body.arg ?? {};
+
+  if (!conversationId) {
+    return res.status(400).json({ error: 'conversationId is required' });
+  }
+
+  if (typeof isPinned !== 'boolean') {
+    return res.status(400).json({ error: 'isPinned must be a boolean' });
+  }
+
+  try {
+    const dbResponse = await saveConvo(
+      req,
+      { conversationId, isPinned },
+      { context: `POST /api/convos/pin ${conversationId}` },
+    );
+    res.status(200).json(dbResponse);
+  } catch (error) {
+    logger.error('Error pinning conversation', error);
+    res.status(500).send('Error pinning conversation');
+  }
+});
+
 /** Maximum allowed length for conversation titles */
 const MAX_CONVO_TITLE_LENGTH = 1024;
 

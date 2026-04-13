@@ -142,6 +142,7 @@ export default function Conversation({
     conversationId,
     isPopoverActive,
     setIsPopoverActive,
+    isPinned: conversation.isPinned === true,
     isShiftHeld: isActiveConvo ? isShiftHeld : false,
   };
 
@@ -199,6 +200,7 @@ export default function Conversation({
           onRename={handleRename}
           isSmallScreen={isSmallScreen}
           localize={localize}
+          isPinned={conversation.isPinned === true}
         >
           {isGenerating ? (
             <svg

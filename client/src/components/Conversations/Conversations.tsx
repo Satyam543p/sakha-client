@@ -142,6 +142,7 @@ const MemoizedConvo = memo(
       prevProps.conversation.conversationId === nextProps.conversation.conversationId &&
       prevProps.conversation.title === nextProps.conversation.title &&
       prevProps.conversation.endpoint === nextProps.conversation.endpoint &&
+      prevProps.conversation.isPinned === nextProps.conversation.isPinned &&
       prevProps.isGenerating === nextProps.isGenerating
     );
   },
@@ -251,22 +252,22 @@ const Conversations: FC<ConversationsProps> = ({
   );
 
   // Debounced function to clear cache and recompute heights
-  const clearFavoritesCache = useCallback(() => {
+  const clearRowCache = useCallback(() => {
     if (cache) {
-      cache.clear(0, 0);
+      cache.clearAll();
       if (containerRef.current && 'recomputeRowHeights' in containerRef.current) {
         containerRef.current.recomputeRowHeights(0);
       }
     }
   }, [cache, containerRef]);
 
-  // Clear cache when favorites change
+  // Clear cache when the variable top sections change
   useEffect(() => {
     const frameId = requestAnimationFrame(() => {
-      clearFavoritesCache();
+      clearRowCache();
     });
     return () => cancelAnimationFrame(frameId);
-  }, [favorites.length, isFavoritesLoading, clearFavoritesCache]);
+  }, [favorites.length, isFavoritesLoading, clearRowCache]);
 
   const rowRenderer = useCallback(
     ({ index, key, parent, style }) => {
@@ -287,7 +288,7 @@ const Conversations: FC<ConversationsProps> = ({
             <FavoritesList
               isSmallScreen={isSmallScreen}
               toggleNav={toggleNav}
-              onHeightChange={clearFavoritesCache}
+              onHeightChange={clearRowCache}
             />
           </MeasuredRow>
         );
@@ -337,7 +338,7 @@ const Conversations: FC<ConversationsProps> = ({
       flattenedItems,
       moveToTop,
       toggleNav,
-      clearFavoritesCache,
+      clearRowCache,
       isSmallScreen,
       isChatsExpanded,
       setIsChatsExpanded,

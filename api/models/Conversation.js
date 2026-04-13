@@ -197,6 +197,7 @@ module.exports = {
     }
 
     const validSortFields = ['title', 'createdAt', 'updatedAt'];
+    validSortFields.push('isPinned');
     if (!validSortFields.includes(sortBy)) {
       throw new Error(
         `Invalid sortBy field: ${sortBy}. Must be one of ${validSortFields.join(', ')}`,
@@ -210,7 +211,12 @@ module.exports = {
       try {
         const decoded = JSON.parse(Buffer.from(cursor, 'base64').toString());
         const { primary, secondary } = decoded;
-        const primaryValue = finalSortBy === 'title' ? primary : new Date(primary);
+        const primaryValue =
+          finalSortBy === 'title'
+            ? primary
+            : finalSortBy === 'isPinned'
+              ? primary === 'true'
+              : new Date(primary);
         const secondaryValue = new Date(secondary);
         const op = finalSortDirection === 'asc' ? '$gt' : '$lt';
 
@@ -243,7 +249,7 @@ module.exports = {
 
       const convos = await Conversation.find(query)
         .select(
-          'conversationId endpoint title createdAt updatedAt user model agent_id assistant_id spec iconURL',
+          'conversationId endpoint title createdAt updatedAt user model agent_id assistant_id spec iconURL isPinned',
         )
         .sort(sortObj)
         .limit(limit + 1)
@@ -255,7 +261,12 @@ module.exports = {
         // Create cursor from the last RETURNED item (not the popped one)
         const lastReturned = convos[convos.length - 1];
         const primaryValue = lastReturned[finalSortBy];
-        const primaryStr = finalSortBy === 'title' ? primaryValue : primaryValue.toISOString();
+        const primaryStr =
+          finalSortBy === 'title'
+            ? primaryValue
+            : finalSortBy === 'isPinned'
+              ? String(Boolean(primaryValue))
+              : primaryValue.toISOString();
         const secondaryStr = lastReturned.updatedAt.toISOString();
         const composite = { primary: primaryStr, secondary: secondaryStr };
         nextCursor = Buffer.from(JSON.stringify(composite)).toString('base64');
