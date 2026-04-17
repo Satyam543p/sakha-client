@@ -264,14 +264,28 @@ const ChatForm = memo(({ index = 0 }: { index?: number }) => {
       return;
     }
 
-    // ── Case B: summarise the last N exchanges from chat history ──
-    const recentMessages = (getMessages() ?? []).slice(-(SUMMARY_EXCHANGES * 2));
+    // ── Case B: summarize the last N user turns from chat history ──
+    const recentMessages: TMessage[] = [];
+    let includedUserTurns = 0;
+
+    for (let index = allChatMessages.length - 1; index >= 0; index -= 1) {
+      const message = allChatMessages[index];
+      recentMessages.unshift(message);
+
+      if (message.isCreatedByUser) {
+        includedUserTurns += 1;
+        if (includedUserTurns >= SUMMARY_EXCHANGES) {
+          break;
+        }
+      }
+    }
+
     if (recentMessages.length === 0) return;
 
     const transcript = buildTranscript(recentMessages);
 
     // The user-visible label shown in the chat bubble.
-    const UI_LABEL = '✨ Summarize recent conversation';
+    const UI_LABEL = '✨ Summarize the conversation';
 
     // The actual system-style prompt injected into the LLM call.
     const llmPrompt = `Summarize the following recent conversation briefly.\n\n${transcript}`;
@@ -297,7 +311,7 @@ const ChatForm = memo(({ index = 0 }: { index?: number }) => {
       },
     );
     methods.reset();
-  }, [methods, submitMessage, ask, getMessages, buildTranscript]);
+  }, [methods, submitMessage, ask, allChatMessages, buildTranscript]);
 
   const canSummarize = !disableInputs && !isNotAppendable && (textValue.trim().length > 0 || chatText.length > 0);
 
@@ -470,11 +484,11 @@ const ChatForm = memo(({ index = 0 }: { index?: number }) => {
               )}
               <div className={`${isRTL ? 'ml-2' : 'mr-2'}`}>
                 <TooltipAnchor
-                  description="Click to Summerise"
+                  description="Click to Summarize"
                   render={
                     <button
                       type="button"
-                      aria-label="Click to Summerise"
+                      aria-label="Click to Summarize"
                       disabled={!canSummarize}
                       className={cn(
                         'rounded-full bg-surface-tertiary p-1.5 text-text-primary transition-all duration-200 hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-40',

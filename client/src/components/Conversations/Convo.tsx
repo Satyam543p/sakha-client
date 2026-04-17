@@ -165,6 +165,10 @@ export default function Conversation({
         if (renaming) {
           return;
         }
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('[data-convo-options-trigger="true"]')) {
+          return;
+        }
         if (e.button === 0) {
           handleNavigation(e.ctrlKey || e.metaKey);
         }

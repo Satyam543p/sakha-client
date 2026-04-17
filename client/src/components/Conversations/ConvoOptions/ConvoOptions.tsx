@@ -351,6 +351,7 @@ function ConvoOptions({
         trigger={
           <Ariakit.MenuButton
             id={`conversation-menu-${conversationId}`}
+            data-convo-options-trigger="true"
             aria-label={localize('com_nav_convo_menu_options')}
             aria-readonly={undefined}
             className={cn(
@@ -359,9 +360,6 @@ function ConvoOptions({
                 ? 'opacity-100'
                 : 'opacity-0 focus:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 data-[open]:opacity-100',
             )}
-            onClick={(e: MouseEvent<HTMLButtonElement>) => {
-              e.stopPropagation();
-            }}
             onKeyDown={(e: React.KeyboardEvent<HTMLButtonElement>) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.stopPropagation();

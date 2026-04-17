@@ -20,6 +20,7 @@ import { updateConversationTag } from '~/utils/conversationTags';
 import { useConversationTagsQuery } from './queries';
 
 const LOCAL_PIN_OVERRIDES_KEY = 'local_pin_overrides_v1';
+const LOCAL_PIN_TIMESTAMPS_KEY = 'local_pin_timestamps_v1';
 
 const setLocalPinOverride = (conversationId: string, isPinned: boolean) => {
   if (typeof window === 'undefined') {
@@ -34,6 +35,28 @@ const setLocalPinOverride = (conversationId: string, isPinned: boolean) => {
     window.localStorage.setItem(LOCAL_PIN_OVERRIDES_KEY, JSON.stringify(next));
   } catch (error) {
     logger.warn('[pinOverrides] Failed to persist local pin override', error);
+  }
+};
+
+const setLocalPinTimestamp = (conversationId: string, isPinned: boolean) => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(LOCAL_PIN_TIMESTAMPS_KEY);
+    const current = raw ? JSON.parse(raw) : {};
+    const next = typeof current === 'object' && current != null ? current : {};
+
+    if (isPinned) {
+      next[conversationId] = new Date().toISOString();
+    } else {
+      delete next[conversationId];
+    }
+
+    window.localStorage.setItem(LOCAL_PIN_TIMESTAMPS_KEY, JSON.stringify(next));
+  } catch (error) {
+    logger.warn('[pinOverrides] Failed to persist local pin timestamp', error);
   }
 };
 
@@ -206,6 +229,7 @@ export const usePinConversationMutation = (
       logger.warn('[usePinConversationMutation] Falling back to local pin state', error);
 
       setLocalPinOverride(payload.conversationId, payload.isPinned);
+      setLocalPinTimestamp(payload.conversationId, payload.isPinned);
 
       const conversationKey = [QueryKeys.conversation, payload.conversationId] as const;
       const cachedConvo = queryClient.getQueryData<t.TConversation>(conversationKey);
@@ -250,6 +274,7 @@ export const usePinConversationMutation = (
       onMutate,
       onSuccess: (_data, vars, context) => {
         setLocalPinOverride(vars.conversationId, vars.isPinned);
+        setLocalPinTimestamp(vars.conversationId, vars.isPinned);
         updateConvoInAllQueries(queryClient, vars.conversationId, () => _data);
         queryClient.setQueryData([QueryKeys.conversation, vars.conversationId], _data);
         onSuccess?.(_data, vars, context);

@@ -58,7 +58,7 @@ const ConvoLink: React.FC<ConvoLinkProps> = ({
       </span>
       <div
         className={cn(
-          'absolute bottom-0 right-0 top-0 w-20 rounded-r-lg bg-gradient-to-l',
+          'pointer-events-none absolute bottom-0 right-0 top-0 w-20 rounded-r-lg bg-gradient-to-l',
           isActiveConvo || isPopoverActive
             ? 'from-surface-active-alt to-transparent'
             : 'from-surface-primary-alt to-transparent',

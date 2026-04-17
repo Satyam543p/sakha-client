@@ -14,6 +14,7 @@ import type { TConversation, GroupedConversations } from 'librechat-data-provide
 import type { InfiniteData } from '@tanstack/react-query';
 
 const LOCAL_PIN_OVERRIDES_KEY = 'local_pin_overrides_v1';
+const LOCAL_PIN_TIMESTAMPS_KEY = 'local_pin_timestamps_v1';
 
 const getLocalPinOverrides = (): Record<string, boolean> => {
   if (typeof window === 'undefined') {
@@ -22,6 +23,23 @@ const getLocalPinOverrides = (): Record<string, boolean> => {
 
   try {
     const raw = window.localStorage.getItem(LOCAL_PIN_OVERRIDES_KEY);
+    if (!raw) {
+      return {};
+    }
+    const parsed = JSON.parse(raw);
+    return typeof parsed === 'object' && parsed != null ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const getLocalPinTimestamps = (): Record<string, string> => {
+  if (typeof window === 'undefined') {
+    return {};
+  }
+
+  try {
+    const raw = window.localStorage.getItem(LOCAL_PIN_TIMESTAMPS_KEY);
     if (!raw) {
       return {};
     }
@@ -106,6 +124,7 @@ export const groupConversationsByDate = (
   const groups = new Map();
   const now = new Date(Date.now());
   const pinOverrides = getLocalPinOverrides();
+  const pinTimestamps = getLocalPinTimestamps();
 
   conversations.forEach((conversation) => {
     if (!conversation || seenConversationIds.has(conversation.conversationId)) {
@@ -151,7 +170,7 @@ export const groupConversationsByDate = (
   });
 
   const yearMonthGroups = Array.from(groups.keys())
-    .filter((group) => !dateGroupsSet.has(group))
+    .filter((group) => group !== dateKeys.pinned && !dateGroupsSet.has(group))
     .sort((a, b) => {
       const [yearA, yearB] = [parseInt(a.trim()), parseInt(b.trim())];
       if (yearA !== yearB) {
@@ -166,12 +185,17 @@ export const groupConversationsByDate = (
     sortedGroups.set(group, groups.get(group));
   });
 
-  sortedGroups.forEach((conversations) => {
-    conversations.sort((a: TConversation, b: TConversation) => {
-      const pinnedDelta = Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned));
-      if (pinnedDelta !== 0) {
-        return pinnedDelta;
+  sortedGroups.forEach((groupConversations, groupName) => {
+    groupConversations.sort((a: TConversation, b: TConversation) => {
+      if (groupName === dateKeys.pinned) {
+        const aPinnedAt = pinTimestamps[a.conversationId] ?? a.updatedAt;
+        const bPinnedAt = pinTimestamps[b.conversationId] ?? b.updatedAt;
+        const pinnedAtDelta = new Date(bPinnedAt).getTime() - new Date(aPinnedAt).getTime();
+        if (pinnedAtDelta !== 0) {
+          return pinnedAtDelta;
+        }
       }
+
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
   });
