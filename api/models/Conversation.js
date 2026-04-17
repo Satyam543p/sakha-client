@@ -119,13 +119,19 @@ module.exports = {
       }
 
       /** Note: the resulting Model object is necessary for Meilisearch operations */
+      const queryOptions = {
+        new: true,
+        upsert: true,
+      };
+
+      if (metadata?.disableTimestamps === true) {
+        queryOptions.timestamps = false;
+      }
+
       const conversation = await Conversation.findOneAndUpdate(
         { conversationId, user: req.user.id },
         updateOperation,
-        {
-          new: true,
-          upsert: true,
-        },
+        queryOptions,
       );
 
       return conversation.toObject();

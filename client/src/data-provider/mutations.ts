@@ -19,6 +19,24 @@ import useUpdateTagsInConvo from '~/hooks/Conversations/useUpdateTagsInConvo';
 import { updateConversationTag } from '~/utils/conversationTags';
 import { useConversationTagsQuery } from './queries';
 
+const LOCAL_PIN_OVERRIDES_KEY = 'local_pin_overrides_v1';
+
+const setLocalPinOverride = (conversationId: string, isPinned: boolean) => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(LOCAL_PIN_OVERRIDES_KEY);
+    const current = raw ? JSON.parse(raw) : {};
+    const next = typeof current === 'object' && current != null ? current : {};
+    next[conversationId] = isPinned;
+    window.localStorage.setItem(LOCAL_PIN_OVERRIDES_KEY, JSON.stringify(next));
+  } catch (error) {
+    logger.warn('[pinOverrides] Failed to persist local pin override', error);
+  }
+};
+
 export const useUpdateConversationMutation = (
   id: string,
 ): UseMutationResult<
@@ -161,7 +179,14 @@ export const usePinConversationMutation = (
       }).pinConversation;
 
       if (typeof maybePin === 'function') {
-        return await maybePin(payload);
+        try {
+          return await maybePin(payload);
+        } catch (error) {
+          logger.warn(
+            '[usePinConversationMutation] SDK pin request failed, retrying via fetch',
+            error,
+          );
+        }
       }
 
       const response = await fetch('/api/convos/pin', {
@@ -180,18 +205,15 @@ export const usePinConversationMutation = (
     } catch (error) {
       logger.warn('[usePinConversationMutation] Falling back to local pin state', error);
 
-      const conversationKey = [
-        QueryKeys.conversation,
-        payload.conversationId,
-      ] as const;
+      setLocalPinOverride(payload.conversationId, payload.isPinned);
 
+      const conversationKey = [QueryKeys.conversation, payload.conversationId] as const;
       const cachedConvo = queryClient.getQueryData<t.TConversation>(conversationKey);
 
       if (cachedConvo) {
         return {
           ...cachedConvo,
           isPinned: payload.isPinned,
-          updatedAt: new Date().toISOString(),
         } as t.TPinConversationResponse;
       }
 
@@ -206,13 +228,10 @@ export const usePinConversationMutation = (
           ?.find((conv) => conv.conversationId === payload.conversationId);
 
         if (match) {
-          const localPinnedConvo = {
+          return {
             ...match,
             isPinned: payload.isPinned,
-            updatedAt: new Date().toISOString(),
           } as t.TPinConversationResponse;
-          queryClient.setQueryData(conversationKey, localPinnedConvo);
-          return localPinnedConvo;
         }
       }
 
@@ -230,7 +249,8 @@ export const usePinConversationMutation = (
     {
       onMutate,
       onSuccess: (_data, vars, context) => {
-        updateConvoInAllQueries(queryClient, vars.conversationId, () => _data, true);
+        setLocalPinOverride(vars.conversationId, vars.isPinned);
+        updateConvoInAllQueries(queryClient, vars.conversationId, () => _data);
         queryClient.setQueryData([QueryKeys.conversation, vars.conversationId], _data);
         onSuccess?.(_data, vars, context);
       },

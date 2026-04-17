@@ -35,8 +35,7 @@ const ConvoLink: React.FC<ConvoLinkProps> = ({
     >
       {children}
       <div
-        className="relative flex-1 grow overflow-hidden whitespace-nowrap"
-        style={{ textOverflow: 'clip' }}
+        className="relative flex-1 grow overflow-hidden whitespace-nowrap text-ellipsis"
         onDoubleClick={(e) => {
           if (isSmallScreen) {
             return;
@@ -49,17 +48,20 @@ const ConvoLink: React.FC<ConvoLinkProps> = ({
       >
         {title || localize('com_ui_untitled')}
       </div>
-      {isPinned ? (
-        <span className="relative z-10 mr-0.5 flex h-4 w-4 items-center justify-center text-text-secondary">
-          <PinIcon unpin={true} />
-        </span>
-      ) : null}
+      <span
+        className={cn(
+          'relative z-10 mr-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center text-text-secondary',
+          isPinned ? 'visible' : 'invisible',
+        )}
+      >
+        <PinIcon />
+      </span>
       <div
         className={cn(
           'absolute bottom-0 right-0 top-0 w-20 rounded-r-lg bg-gradient-to-l',
           isActiveConvo || isPopoverActive
-            ? 'from-surface-active-alt'
-            : 'from-surface-primary-alt from-0% to-transparent group-hover:from-surface-active-alt group-hover:from-40%',
+            ? 'from-surface-active-alt to-transparent'
+            : 'from-surface-primary-alt to-transparent',
         )}
         aria-hidden="true"
       />

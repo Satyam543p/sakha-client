@@ -193,11 +193,17 @@ router.post('/archive', validateConvoAccess, async (req, res) => {
 router.post('/pin', validateConvoAccess, async (req, res) => {
   const { conversationId, isPinned } = req.body.arg ?? {};
 
+  logger.info(
+    `[convos/pin] Request received user=${req.user?.id ?? 'unknown'} conversationId=${conversationId ?? 'missing'} isPinned=${String(isPinned)}`,
+  );
+
   if (!conversationId) {
+    logger.warn('[convos/pin] Missing conversationId in request payload');
     return res.status(400).json({ error: 'conversationId is required' });
   }
 
   if (typeof isPinned !== 'boolean') {
+    logger.warn(`[convos/pin] Invalid isPinned type: ${typeof isPinned}`);
     return res.status(400).json({ error: 'isPinned must be a boolean' });
   }
 
@@ -205,8 +211,9 @@ router.post('/pin', validateConvoAccess, async (req, res) => {
     const dbResponse = await saveConvo(
       req,
       { conversationId, isPinned },
-      { context: `POST /api/convos/pin ${conversationId}` },
+      { context: `POST /api/convos/pin ${conversationId}`, disableTimestamps: true },
     );
+    logger.info(`[convos/pin] Success conversationId=${conversationId} isPinned=${isPinned}`);
     res.status(200).json(dbResponse);
   } catch (error) {
     logger.error('Error pinning conversation', error);
